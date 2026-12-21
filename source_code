@@ -1,0 +1,89 @@
+#define EYE_SENSOR 4
+#define BUZZER_PIN 23
+
+#define EYES_CLOSED_LEVEL LOW
+
+const unsigned long DROWSY_TIME = 1000;
+
+unsigned long eyeClosedStart = 0;
+
+bool eyeClosed = false;
+bool alarmActive = false;
+bool previousEyeState = false;
+
+void setup() {
+
+  Serial.begin(115200);
+
+  pinMode(EYE_SENSOR, INPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+
+  digitalWrite(BUZZER_PIN, LOW);
+
+  Serial.println("SMART DROWSINESS DETECTION");
+  Serial.println("System Initialized");
+
+}
+
+void loop() {
+
+  int sensorValue = digitalRead(EYE_SENSOR);
+
+  eyeClosed = (sensorValue == EYES_CLOSED_LEVEL);
+
+  if (eyeClosed) {
+
+    if (!previousEyeState) {
+
+      eyeClosedStart = millis();
+
+      Serial.println("Eyes CLOSED");
+
+    }
+
+    unsigned long closedDuration =
+      millis() - eyeClosedStart;
+
+    Serial.print("Eye Closed Duration: ");
+    Serial.print(closedDuration / 1000.0);
+    Serial.println(" seconds");
+
+    // Check 5 seconds
+    if (closedDuration >= DROWSY_TIME) {
+
+      if (!alarmActive) {
+
+        alarmActive = true;
+
+        Serial.println("DROWSINESS DETECTED!");
+        Serial.println("BUZZER ON");
+
+      }
+
+      digitalWrite(BUZZER_PIN, HIGH);
+
+    }
+
+  }
+
+  else {
+
+    if (previousEyeState) {
+
+      Serial.println("Eyes OPENED");
+
+    }
+
+    eyeClosedStart = 0;
+
+    alarmActive = false;
+
+    digitalWrite(BUZZER_PIN, LOW);
+
+  }
+
+  previousEyeState = eyeClosed;
+
+  delay(20);
+
+}
